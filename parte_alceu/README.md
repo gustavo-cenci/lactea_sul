@@ -11,8 +11,9 @@ Sistema Web desenvolvido para auxiliar no gerenciamento e controle dos processos
 - Express
 - MySQL
 
-## Estrutura do Projeto
+## Estrutura do projeto
 
+```text
 lactea_sul/
 │
 ├── parte_alceu/
@@ -34,6 +35,7 @@ lactea_sul/
 │   └── README.md
 │
 └── ...
+```
 
 ## Funcionalidades
 
