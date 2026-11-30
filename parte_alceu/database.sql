@@ -141,7 +141,7 @@ INSERT INTO movimentacao (tipo, quantidade, data_movimentacao, motivo, id_usuari
 ('Entrada', 450.00, '2026-10-16 14:00:00', 'Conclusao da producao', 2, 2),
 ('Saida', 150.00, '2026-10-17 10:15:00', 'Expedicao de produtos', 3, 2);
 
-INSERT INTO analise_quantidade (data_analise, tipo_analise, resultado, observacao, id_lote, id_usuario) VALUES
+INSERT INTO analise_qualidade (data_analise, tipo_analise, resultado, observacao, id_lote, id_usuario) VALUES
 ('2026-10-15 10:00:00', 'Conferencia de estoque', 'Aprovado', 'Quantidade conferida corretamente', 1, 1),
 ('2026-10-16 15:00:00', 'Verificacao de lote', 'Aprovado', 'Saldo de queijo conferido', 2, 2),
 ('2026-10-20 11:30:00', 'Controle de quantidade', 'Pendente', 'Aguardando conferencia final', 3, 3);

@@ -13,26 +13,27 @@ Sistema Web desenvolvido para auxiliar no gerenciamento e controle dos processos
 
 ## Estrutura do Projeto
 
-```text
-lactea-sul/
+lactea_sul/
 │
-├── backend/
-│   ├── db.js
-│   ├── server.js
-│   ├── package.json
-│   └── package-lock.json
+├── parte_alceu/
+│   ├── backend/
+│   │   ├── db.js
+│   │   ├── server.js
+│   │   ├── package.json
+│   │   └── package-lock.json
+│   │
+│   ├── frontend/
+│   │   ├── index.html
+│   │   ├── style.css
+│   │   ├── script.js
+│   │   ├── qrcode.js
+│   │   └── img/
+│   │       └── logo.png
+│   │
+│   ├── database.sql
+│   └── README.md
 │
-├── frontend/
-│   ├── index.html
-│   ├── style.css
-│   ├── script.js
-│   ├── qrcode.js
-│   └── img/
-│       └── logo.png
-│
-├── database.sql
-└── README.md
-```
+└── ...
 
 ## Funcionalidades
 
@@ -62,7 +63,7 @@ git clone https://github.com/gustavo-cenci/lactea_sul.git
 ### 2. Acesse a pasta do backend
 
 ```bash
-cd lactea-sul/backend
+cd lactea_sul/parte_alceu/backend
 ```
 
 ### 3. Instale as dependências
@@ -92,6 +93,9 @@ node server.js
 ## Desenvolvedor
 
 **Nome:** Gustavo Cenci
+
 **Turma:** ADS 2026
+
 **Curso:** Técnico em Desenvolvimento de Sistemas
+
 **Instituição:** SENAI - Santa Catarina
