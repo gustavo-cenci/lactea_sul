@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Láctea Sul — Controle e Rastreamento de Lotes</title>
+  <link rel="icon" href="img/logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <section id="login" class="tela-login">
+    <div class="caixa-login">
+      <img src="img/logo.png" alt="Láctea Sul">
+      <p class="subtitulo">Sistema de Controle e Rastreamento de Lotes</p>
+
+      <form id="form-login" class="empilhado" novalidate>
+        <div class="campo"><label for="login-email">E-mail</label>
+          <input id="login-email" type="email" placeholder="••••••••">
+        </div>
+
+        <div class="campo"><label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" placeholder="••••••••">
+        </div>
+
+        <button class="botao principal grande" type="submit">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+  <header class="barra-topo nao-imprimir">
+    <a class="logo" href="#" aria-label="Láctea Sul">
+      <img src="img/logo.png" alt="Láctea Sul">
+    </a>
+
+    <nav id="menu" aria-label="Principal"></nav>
+    <div class="usuario">
+      <button class="botao pequeno" type="button" onclick="mostrarAjuda()" title="Ajuda sobre esta tela">? Ajuda</button>
+      <span class="nome-usuario" id="usuario-logado"></span>
+      <button class="botao pequeno" type="button" onclick="sair()">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="tela" id="view-estoque" hidden>
+      <div class="cabecalho-pagina">
+        <div>
+          <h1>Estoque</h1>
+          <p>Lotes cadastrados no banco de dados.</p>
+        </div>
+      </div>
+
+      <div id="estoque-avisos"></div>
+
+      <form class="caixa linha" id="estoque-filtros" style="margin-bottom:16px">
+        <div class="campo">
+          <label for="estoque-produto">Produto</label>
+          <select id="estoque-produto" onchange="mostrarEstoque(event)"></select>
+        </div>
+
+        <div class="campo">
+          <label for="estoque-codigo">Código do Lote</label>
+          <input id="estoque-codigo" placeholder="LT-2026-001">
+        </div>
+
+        <div class="campo">
+          <label for="estoque-status">Status</label>
+          <select id="estoque-status" onchange="mostrarEstoque(event)">
+            <option value="">Todos</option>
+            <option value="Disponivel">Disponível</option>
+            <option value="Em producao">Em produção</option>
+            <option>Quarentena</option>
+            <option>Reprovado</option>
+            <option>Vencido</option>
+            <option>Inativo</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="estoque-validade">Validade até</label>
+          <input id="estoque-validade" type="date">
+        </div>
+
+        <button class="botao principal" type="submit">Filtrar</button>
+        <button class="botao" type="button" onclick="limparFiltrosEstoque()">Limpar</button>
+      </form>
+
+        <div class="caixa">
+          <h2>Saldo por Lote</h2>
+          <div class="tabela-rolagem" id="estoque-tabela"></div>
+          <p class="nota" style="margin-top:10px">Legenda: Verde = Disponível · Amarelo = Quarentena · Azul = Em produção · Laranja = Vence em breve ou Vencido · Vermelho = Reprovado · Cinza = Inativo.</p>
+        </div>
+    </section>
+
+    <section class="tela" id="view-producao" hidden>
+      <div class="cabecalho-pagina">
+        <div>
+          <h1>Produção</h1>
+          <p>Ordens de produção e Geração de lotes.</p>
+        </div>
+      </div>
+
+      <div class="grade colunas-3">
+        <form id="form-ordem" class="caixa empilhado" novalidate>
+          <h2>1. Nova ordem</h2>
+          <div class="campo">
+            <label for="ordem-inicio">Data de Início</label>
+            <input id="ordem-inicio" type="date">
+          </div>
+
+          <div class="campo">
+            <label for="ordem-fim">Data final prevista</label>
+            <input id="ordem-fim" type="date">
+          </div>
+
+          <div class="campo">
+            <label for="ordem-quantidade">Quantidade Planejada</label>
+            <input id="ordem-quantidade" type="number" min="0" step="any">
+          </div>
+
+          <button class="botao principal grande" type="submit">Abrir Ordem</button>
+        </form>
+
+        <form id="form-encerrar" class="caixa empilhado" novalidate>
+          <h2>2. Encerrar ordem</h2>
+          <div class="campo">
+            <label for="encerrar-ordem">Ordem em Andamento</label>
+            <select id="encerrar-ordem"></select>
+          </div>
+
+          <div class="campo">
+            <label for="encerrar-quantidade">Quantidade Produzida</label>
+            <input id="encerrar-quantidade" type="number" min="0" step="any">
+          </div>
+
+          <button class="botao principal grande" type="submit">Encerrar Ordem</button>
+        </form>
+
+        <form id="form-lote" class="caixa empilhado faixa-amarela" novalidate>
+          <h2>3. Gerar lote</h2>
+          <div class="campo">
+            <label for="lote-ordem">Ordem de Produção</label>
+            <select id="lote-ordem"></select>
+          </div>
+
+          <div class="campo">
+            <label for="lote-produto">Produto</label>
+            <select id="lote-produto" onchange="mostrarValidadeCalculada()"></select>
+          </div>
+
+          <div class="campo">
+            <label for="lote-fornecedor">Fornecedor</label>
+            <select id="lote-fornecedor"></select>
+          </div>
+
+          <div class="linha">
+            <div class="campo">
+              <label for="lote-quantidade">Quantidade</label>
+              <input id="lote-quantidade" type="number" min="0" step="any">
+            </div>
+
+            <div class="campo">
+              <label for="lote-fabricacao">Fabricação</label>
+              <input id="lote-fabricacao" type="date" onchange="mostrarValidadeCalculada()">
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="lote-validade">Validade (Calculada)</label>
+            <input id="lote-validade" readonly>
+          </div>
+          
+          <button class="botao principal grande" type="submit">Gerar Lote</button>
+
+          <div id="lote-resultado" class="qrcode" hidden>
+            <b id="lote-codigo"></b>
+            <canvas id="lote-qrcode" width="200" height="200" aria-label="QR code do lote"></canvas>
+            <small>O QR leva só um link com o Código. Os dados completos aparecem no sistema, depois do Login.</small></div>
+        </form>
+      </div>
+
+      <div class="caixa" style="margin-top:16px">
+        <h2>Ordens de Produção</h2>
+        <div class="tabela-rolagem" id="ordens-lista"></div>
+      </div>
+    </section>
+
+    <section class="tela" id="view-qualidade" hidden>
+      <div class="cabecalho-pagina">
+        <div>
+          <h1>Qualidade</h1>
+          <p>Análises dos Lotes. Uma análise "Reprovado" também reprova o Lote.</p>
+        </div>
+      </div>
+      
+      <form id="form-analise" class="caixa empilhado" novalidate style="margin-bottom:16px">
+        <h2>Registrar Análise</h2>
+        <div class="linha">
+          <div class="campo">
+            <label for="analise-lote">Lote</label>
+            <select id="analise-lote"></select>
+          </div>
+
+          <div class="campo">
+            <label for="analise-tipo">Tipo de Análise</label>
+            <input id="analise-tipo" placeholder="Ex.: Acidez, Verificação de lote">
+          </div>
+
+          <div class="campo"><label for="analise-resultado">Resultado</label>
+            <select id="analise-resultado">
+              <option>Aprovado</option>
+              <option>Reprovado</option>
+              <option>Quarentena</option>
+              <option>Pendente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="analise-observacao">Observação</label>
+          <input id="analise-observacao"></div>
+        <div>
+          <button class="botao principal grande" type="submit">Registrar Análise</button>
+        </div>
+      </form>
+
+      <div class="caixa" style="margin-bottom:16px">
+        <h2>Lotes em Quarentena</h2>
+        <p class="nota" style="margin-bottom:8px">Libere o Lote para uso ou reprove. Lote reprovado não volta atrás.</p>
+        <div class="tabela-rolagem" id="quarentena-lista"></div>
+      </div>
+
+      <div class="caixa">
+        <h2>Análises Registradas</h2>
+        <div class="linha" style="margin-bottom:10px">
+          <div class="campo">
+            <label for="filtro-analise-lote">Filtrar por Lote</label>
+            <input id="filtro-analise-lote" placeholder="LT-2026-001" oninput="filtrarLista('analises', mostrarQualidade)">
+          </div>
+
+          <div class="campo">
+            <label for="filtro-analise-resultado">Resultado</label>
+            <select id="filtro-analise-resultado" onchange="filtrarLista('analises', mostrarQualidade)">
+              <option value="">Todos</option>
+              <option>Aprovado</option>
+              <option>Reprovado</option>
+              <option>Pendente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tabela-rolagem" id="analises-lista"></div></div>
+    </section>
+
+    <section class="tela" id="view-expedicao" hidden>
+      <div class="cabecalho-pagina">
+        <div>
+          <h1>Nova Expedição</h1>
+        </div>
+      </div>
+
+      <div class="caixa" style="margin-bottom:16px">
+        <h2>Cliente</h2>
+        <div class="campo" style="max-width:460px">
+          <label for="exp-cliente">Cliente</label>
+          <select id="exp-cliente"></select>
+        </div>
+      </div>
+
+      <div class="grade colunas-2">
+        <form id="form-expedicao" class="caixa empilhado" novalidate>
+          <h2>Adicionar Lote</h2>
+          <div class="campo">
+            <label for="exp-lote">Lote Disponível (Ordenados pela Validade)</label>
+            <select id="exp-lote"></select>
+          </div>
+          
+          <div class="campo">
+            <label for="exp-codigo">Ou digite o Código / Leia o QR do Lote</label>
+
+            <div class="linha" style="flex-wrap:nowrap">
+              <input id="exp-codigo" placeholder="LT-2026-001" onchange="selecionarLotePorCodigo(this.value)">
+              <button class="botao" type="button" onclick="lerQRCamera()">Ler QR (Câmera)</button>
+            </div>
+          </div>
+
+          <video id="exp-camera" playsinline muted hidden style="width:100%;max-height:220px;border-radius:8px"></video>
+
+          <div class="campo">
+            <label for="exp-quantidade">Quantidade</label>
+            <input id="exp-quantidade" type="number" min="0" step="any">
+          </div>
+
+          <div class="erro" id="exp-erro" role="alert"></div>
+          <button class="botao principal grande" type="submit">Adicionar à Expedição</button>
+
+          <div class="aviso">Lotes Reprovados, em Quarentena ou Vencidos não aparecem na Lista.</div>
+        </form>
+
+        <div class="caixa empilhado">
+          <h2>Lotes da expedição</h2>
+          <div class="tabela-rolagem" id="exp-itens"></div>
+
+          <div class="linha" style="justify-content:flex-end">
+            <button class="botao grande" type="button" onclick="cancelarExpedicao()">Cancelar</button>
+            <button class="botao principal grande" type="button" onclick="confirmarExpedicao()">Confirmar Expedição</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="caixa" style="margin-top:16px">
+        <h2>Expedições Registradas</h2>
+        <div class="linha" style="margin-bottom:10px">
+          <div class="campo"><label for="filtro-exp-cliente">Filtrar por cliente</label>
+            <input id="filtro-exp-cliente" oninput="filtrarLista('expedicoes', mostrarExpedicao)">
+          </div>
+
+          <div class="campo">
+            <label for="filtro-exp-lote">Filtrar por Lote</label>
+            <input id="filtro-exp-lote" placeholder="LT-2026-001" oninput="filtrarLista('expedicoes', mostrarExpedicao)">
+          </div>
+        </div>
+
+        <div class="tabela-rolagem" id="exp-lista"></div>
+      </div>
+    </section>
+
+    <section class="tela" id="view-rastreio" hidden>
+      <div class="cabecalho-pagina nao-imprimir">
+        <div>
+          <h1>Rastreio e Histórico do Lote</h1>
+        </div>
+      </div>
+
+      <form id="form-rastreio" class="caixa linha nao-imprimir" style="margin-bottom:16px">
+        <div class="campo">
+          <label for="rastreio-lote">Código do Lote</label>
+          <input id="rastreio-lote" placeholder="LT-2026-001" list="lista-de-lotes">
+        </div>
+
+        <button class="botao principal" type="submit">Rastrear</button>
+      </form>
+
+      <datalist id="lista-de-lotes"></datalist>
+      <div id="rastreio-vazio" class="aviso nao-imprimir">Informe um Código de Lote para rastrear.</div>
+
+      <div id="rastreio-corpo" hidden>
+        <div class="caixa" id="rastreio-ficha" style="margin-bottom:16px"></div>
+
+        <div class="abas nao-imprimir" role="tablist">
+          <button class="aba" role="tab" id="rastreio-aba-frente" aria-selected="true" onclick="trocarAbaRastreio('f')">Para Frente (Destino)</button>
+          <button class="aba" role="tab" id="rastreio-aba-tras" aria-selected="false" onclick="trocarAbaRastreio('t')">Para Trás (Origem)</button>
+        </div>
+
+        <div class="so-impressao" id="rastreio-impressao"></div>
+        <div class="painel-aba empilhado" id="rastreio-painel"></div>
+
+        <div class="caixa" style="margin-top:16px">
+          <h2>Histórico (Linha do Tempo)</h2>
+          <ul class="linha-do-tempo" id="rastreio-historico"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="view-cadastros" hidden>
+      <div class="cabecalho-pagina">
+        <div>
+          <h1>Cadastros</h1>
+        </div>
+      </div>
+
+      <div class="abas" role="tablist">
+        <button class="aba" role="tab" id="aba-cad-produtos" aria-selected="true" onclick="trocarAba('cad',['produtos','fornecedores','clientes','usuarios'],'produtos')">Produtos</button>
+        <button class="aba" role="tab" id="aba-cad-fornecedores" aria-selected="false" onclick="trocarAba('cad',['produtos','fornecedores','clientes','usuarios'],'fornecedores')">Fornecedores</button>
+        <button class="aba" role="tab" id="aba-cad-clientes" aria-selected="false" onclick="trocarAba('cad',['produtos','fornecedores','clientes','usuarios'],'clientes')">Clientes</button>
+        <button class="aba" role="tab" id="aba-cad-usuarios" aria-selected="false" onclick="trocarAba('cad',['produtos','fornecedores','clientes','usuarios'],'usuarios')">Usuários</button>
+      </div>
+
+      <div class="painel-aba empilhado">
+        <div id="cad-produtos">
+          <form class="linha" id="formulario-produto" novalidate>
+            <input type="hidden" id="produto-id">
+            <h3 id="produto-titulo" style="flex:1 1 100%">Novo Produto</h3>
+            
+            <div class="campo">
+              <label for="produto-nome">Nome</label>
+              <input id="produto-nome">
+            </div>
+
+            <div class="campo">
+              <label for="produto-categoria">Categoria</label>
+              <input id="produto-categoria" placeholder="Leite, Queijo...">
+            </div>
+
+            <div class="campo">
+              <label for="produto-unidade">Unidade de Medida</label>
+              <input id="produto-unidade" placeholder="Kg, Litro...">
+            </div>
+
+            <div class="campo">
+              <label for="produto-dias">Validade (Dias)</label>
+              <input id="produto-dias" type="number" min="1" max="3650" step="1">
+            </div>
+
+            <div class="campo" id="produto-campo-status" hidden>
+              <label for="produto-status">Status</label>
+              <select id="produto-status">
+                <option>Ativo</option>
+                <option>Inativo</option>
+              </select>
+            </div>
+
+            <button class="botao principal" id="produto-botao" type="submit">Cadastrar Produto</button>
+            <button class="botao" id="produto-cancelar" type="button" onclick="cancelarEdicao('produto')" hidden>Cancelar</button>
+          </form>
+
+          <div class="tabela-rolagem" id="lista-produtos"></div>
+        </div>
+
+        <div id="cad-fornecedores" hidden>
+          <form class="linha" id="formulario-fornecedor" novalidate>
+            <input type="hidden" id="fornecedor-id">
+            <h3 id="fornecedor-titulo" style="flex:1 1 100%">Novo Fornecedor</h3>
+            <div class="campo">
+              <label for="fornecedor-nome">Nome</label>
+              <input id="fornecedor-nome">
+            </div>
+
+            <div class="campo">
+              <label for="fornecedor-cnpj">CNPJ</label>
+              <input id="fornecedor-cnpj" placeholder="00.000.000/0000-00" maxlength="18">
+            </div>
+
+            <div class="campo">
+              <label for="fornecedor-telefone">Telefone</label>
+              <input id="fornecedor-telefone" placeholder="(00) 00000-0000" maxlength="15">
+            </div>
+
+            <div class="campo">
+              <label for="fornecedor-cidade">Cidade</label>
+              <input id="fornecedor-cidade">
+            </div>
+
+            <button class="botao principal" id="fornecedor-botao" type="submit">Cadastrar Fornecedor</button>
+            <button class="botao" id="fornecedor-cancelar" type="button" onclick="cancelarEdicao('fornecedor')" hidden>Cancelar</button>
+          </form>
+
+          <div class="tabela-rolagem" id="lista-fornecedores"></div>
+        </div>
+
+        <div id="cad-clientes" hidden>
+          <form class="linha" id="formulario-cliente" novalidate>
+            <input type="hidden" id="cliente-id">
+            <h3 id="cliente-titulo" style="flex:1 1 100%">Novo Cliente</h3>
+            <div class="campo">
+              <label for="cliente-nome">Nome</label>
+              <input id="cliente-nome">
+            </div>
+
+            <div class="campo">
+              <label for="cliente-documento">CPF/CNPJ</label>
+              <input id="cliente-documento" placeholder="CPF ou CNPJ" maxlength="18">
+            </div>
+
+            <div class="campo">
+              <label for="cliente-telefone">Telefone</label>
+              <input id="cliente-telefone" placeholder="(00) 00000-0000" maxlength="15">
+            </div>
+
+            <div class="campo">
+              <label for="cliente-cidade">Cidade</label>
+              <input id="cliente-cidade">
+            </div>
+
+            <button class="botao principal" id="cliente-botao" type="submit">Cadastrar Cliente</button>
+            <button class="botao" id="cliente-cancelar" type="button" onclick="cancelarEdicao('cliente')" hidden>Cancelar</button>
+          </form>
+
+          <div class="tabela-rolagem" id="lista-clientes"></div>
+        </div>
+
+        <div id="cad-usuarios" hidden>
+          <form class="linha" id="formulario-usuario" novalidate>
+            <input type="hidden" id="usuario-id">
+            <h3 id="usuario-titulo" style="flex:1 1 100%">Novo Usuário</h3>
+            <div class="campo">
+              <label for="usuario-nome">Nome</label>
+              <input id="usuario-nome">
+            </div>
+
+            <div class="campo">
+              <label for="usuario-email">E-mail</label>
+              <input id="usuario-email" type="email">
+            </div>
+
+            <div class="campo">
+              <label for="usuario-senha" id="usuario-rotulo-senha">Senha</label>
+              <input id="usuario-senha" type="password">
+            </div>
+
+            <div class="campo">
+              <label for="usuario-perfil">Perfil</label>
+              <select id="usuario-perfil">
+                <option>Operador</option>
+                <option>Supervisor</option>
+                <option>Administrador</option>
+              </select>
+            </div>
+
+            <div class="campo" id="usuario-campo-status" hidden>
+              <label for="usuario-status">Status</label>
+              <select id="usuario-status">
+                <option>Ativo</option>
+                <option>Inativo</option>
+              </select>
+            </div>
+
+            <button class="botao principal" id="usuario-botao" type="submit">Cadastrar Usuário</button>
+            <button class="botao" id="usuario-cancelar" type="button" onclick="cancelarEdicao('usuario')" hidden>Cancelar</button>
+          </form>
+
+          <div class="tabela-rolagem" id="lista-usuarios"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <script src="qrcode.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
