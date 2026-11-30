@@ -851,13 +851,15 @@ async function procurarQR(leitor, video) {
     if (!lendoCamera) {
         return;
     }
-
     const achados = await leitor.detect(video);
+
     if (achados.length > 0) {
         const texto = achados[0].rawValue;
-        document.getElementById('exp-codigo').value = texto;
+        const codigo = texto.includes('lote=') ? texto.split('lote=')[1].split('&')[0] : texto;
+
         pararCamera();
-        selecionarLotePorCodigo(texto);
+        location.hash = `lote=${encodeURIComponent(codigo)}`;
+        sair();
         return;
     }
     setTimeout(() => {
@@ -1536,7 +1538,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById(idFormulario).addEventListener('submit', formularios[idFormulario]);
     }
 
-    if(chaveLogin && usuario) {
+    const veioDoQR = location.hash.includes('lote=');
+
+    if(chaveLogin && usuario && !veioDoQR) {
         try {
             const dados = await chamarServidor('GET', '/sessao');
             usuario = dados.usuario;
