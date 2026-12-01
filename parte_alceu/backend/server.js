@@ -554,12 +554,24 @@ app.post('/api/lotes', async (req, res) => {
             return res.status(400).json({ mensagem: 'Produto não encontrado.' });
         }
 
-        const [ordens] = await con.query('SELECT * FROM ordem_producao WHERE id_ordem = ?', [req.body.id_ordem]);
+        const [ordens] = await con.query('SELECT * FROM ordem_producao WHERE id_ordem = ? FOR UPDATE',[req.body.id_ordem]);
 
         if(ordens.length === 0) {
             await con.rollback();
             return res.status(400).json({ mensagem: 'Ordem de produção não encontrada.' });
         }
+
+        const [lotesOrdem] = await con.query('SELECT COALESCE(SUM(quantidade_inicial), 0) AS quantidade_total FROM lote WHERE id_ordem = ?',[req.body.id_ordem]);
+
+        const quantidadeJaGerada = Number(lotesOrdem[0].quantidade_total);
+        const quantidadeProduzida = Number(ordens[0].quantidade_produzida);
+
+        if(quantidadeJaGerada + quantidade > quantidadeProduzida) {
+            await con.rollback();
+            return res.status(400).json({
+            mensagem: `Quantidade excedida! Essa ordem produziu ${quantidadeProduzida} unidades e já possui ${quantidadeJaGerada} unidades distribuídas em lotes.`
+        });
+    }
 
         const dataValidade = new Date(req.body.data_fabricacao + 'T00:00:00');
         dataValidade.setDate(dataValidade.getDate() + produtos[0].validade_dias);
